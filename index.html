@@ -23,6 +23,8 @@ body{
 h1{font-size:24px;margin:0 0 4px;letter-spacing:.02em;font-weight:600}
 .sub{color:var(--ink2);font-size:13.5px;margin:0 0 22px}
 .hook{font-size:17px;font-weight:600;color:var(--ink);margin:2px 0 6px;letter-spacing:.01em}
+.howto{font-size:12.5px;color:var(--ink2);line-height:1.6;margin:-14px 0 18px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)}
+.howto b{color:var(--ink)}
 .sub b{color:var(--accent);font-weight:600}
 
 .bar{
@@ -156,6 +158,8 @@ label.f{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:va
 <p class="hook">不懂你的貓沒關係，測試一下就知道！</p>
 <p class="sub">收一聲貓叫，量它的音高是往上還是往下，再把<b>判讀的不確定性畫成霧</b>。霧越散，代表這台機器越不確定。</p>
 
+<div class="howto"><b>貓不會在你想測的時候叫。</b>先用手機隨手錄一段，再按「選一段貓咪的聲音」選那個檔案。手邊還沒有錄音也沒關係，這頁一打開就會自動跑一段合成示範音，直接看得到結果。</div>
+
 <div class="warnbox" id="warn"></div>
 
 <video id="vid" playsinline muted style="display:none"></video>
@@ -180,7 +184,7 @@ label.f{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:va
     <h2>情緒羅盤</h2>
     <div id="compassWrap">
       <canvas id="compass" width="1200" height="820"></canvas>
-      <div class="hint" id="hint">按左上角「選一段貓咪的聲音」挑一個音檔，或直接拖進這個頁面</div>
+      <div class="hint" id="hint">先錄好一段貓叫，再按左上角「選一段貓咪的聲音」，或直接把檔案拖進這個頁面</div>
     </div>
   </div>
 
