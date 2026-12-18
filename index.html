@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>貓叫聲羅盤</title>
+<title>貓咪想什麼？</title>
 <style>
 :root{
   --bg:#07090e; --bg2:#0d1118; --panel:#11161f; --line:#1e2735;
@@ -152,16 +152,16 @@ label.f{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:va
 <body>
 <div class="wrap">
 
-<h1>貓叫聲羅盤</h1>
+<h1>貓咪想什麼？</h1>
 <p class="hook">不懂你的貓沒關係，測試一下就知道！</p>
-<p class="sub">收一聲貓叫，量它的音高走向，然後把<b>判讀的不確定性畫成霧</b>。霧越散，代表這台機器越不確定。</p>
+<p class="sub">收一聲貓叫，量它的音高是往上還是往下，再把<b>判讀的不確定性畫成霧</b>。霧越散，代表這台機器越不確定。</p>
 
 <div class="warnbox" id="warn"></div>
 
 <video id="vid" playsinline muted style="display:none"></video>
 
 <div class="bar">
-  <label class="btn primary" id="lblPick">選一段貓叫<input type="file" id="pick" accept="audio/*" multiple hidden></label>
+  <label class="btn primary" id="lblPick">選一段貓咪的聲音<input type="file" id="pick" accept="audio/*" multiple hidden></label>
   <span class="sep"></span>
   <button id="btnMic">開麥克風</button>
   <button id="btnStop" class="stop" disabled>停止</button>
@@ -180,7 +180,7 @@ label.f{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:va
     <h2>情緒羅盤</h2>
     <div id="compassWrap">
       <canvas id="compass" width="1200" height="820"></canvas>
-      <div class="hint" id="hint">按左上角「選一段貓叫」挑一個音檔，或直接拖進這個頁面</div>
+      <div class="hint" id="hint">按左上角「選一段貓咪的聲音」挑一個音檔，或直接拖進這個頁面</div>
     </div>
   </div>
 
@@ -196,7 +196,7 @@ label.f{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:va
     </div>
 
     <div class="card" style="margin-top:14px">
-      <h2>貓咪想什麼？AI 來幫你辨識</h2>
+      <h2>每一聲，AI 猜牠在說什麼</h2>
       <div class="body">
         <p class="tagline"><b>說白了，</b>它只聽得出音高往上還是往下，聽不懂貓在講什麼。我拿 440 段真的貓叫測過，它猜中的機會只比瞎猜好一點點。所以下面每一句都是猜的，看看就好。</p>
         <div class="concl" id="concl"><div class="none">還沒有任何一聲。一個檔案裡有幾聲，這裡就會有幾條結論。</div></div>
@@ -213,7 +213,7 @@ label.f{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:va
           <span class="chip" data-synth="noise">合成示範：環境雜訊</span>
         </div>
         <div class="chips" id="demoChips" style="margin-top:7px"></div>
-        <div class="drop" id="drop" style="margin-top:11px">把 .wav、.mp3 或 .m4a 拖進來分析<br><span style="font-size:11px">（整個頁面都可以當放置區）</span><br><label class="btn" for="pick" style="margin-top:9px;display:inline-block">選檔案</label></div>
+        <div class="drop" id="drop" style="margin-top:11px">把 .wav、.mp3 或 .m4a 拖進來分析<br><span style="font-size:11px">（整個頁面都可以當放置區）</span><br><label class="btn" for="pick" style="margin-top:9px;display:inline-block">選一段貓咪的聲音</label></div>
       </div>
     </div>
   </div>
@@ -739,7 +739,7 @@ async function startMic(){
     const embedded = window.self !== window.top;
     const pol = !!(document.featurePolicy && !document.featurePolicy.allowsFeature('microphone'));
     if(embedded || pol){
-      showWarn('這個頁面被嵌在別人的框架裡，框架沒有開放麥克風權限，所以收不到聲音。要即時收音請在自己的電腦用 localhost 開，或改用下面的「選檔案」分析錄好的音檔。');
+      showWarn('這個頁面被嵌在別人的框架裡，框架沒有開放麥克風權限，所以收不到聲音。要即時收音請在自己的電腦用 localhost 開，或改用下面的「選一段貓咪的聲音」分析錄好的音檔。');
     }else{
       showWarn('拿不到麥克風：'+err.name+'。如果是在 file:// 開啟這個檔案，瀏覽器不會給權限，要用 localhost 開。');
     }
