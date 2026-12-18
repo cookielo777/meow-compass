@@ -72,6 +72,16 @@ label.btn.primary:hover{background:#27875a}
 .readout .v.rise{color:var(--rise)} .readout .v.fall{color:var(--fall)} .readout .v.flat{color:var(--flat)}
 .verdict{margin-top:12px;padding:11px 12px;background:#0a0e15;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.6;color:var(--ink2)}
 .verdict b{color:var(--ink)}
+.concl{max-height:340px;overflow:auto}
+.concl .item{padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.concl .item:last-child{border-bottom:none}
+.concl .hd{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#7d8aa0;margin-bottom:2px}
+.concl .hd b{color:var(--ink)}
+.concl .say{font-size:15px;line-height:1.5;color:var(--ink);margin:3px 0 4px}
+.concl .say .guess{font-size:10.5px;color:#7d8aa0;margin-left:6px;letter-spacing:.04em}
+.concl .why{font-size:11.5px;color:#8a93a6;line-height:1.5}
+.concl .rise{color:#ffb347}.concl .fall{color:#5fd0e6}.concl .flat{color:#8a93a6}
+.concl .none{color:#8a93a6;padding:10px 0;font-size:12.5px}
 #sparkWrap{height:92px;background:#04060a;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;position:relative}
 #spark{display:block;width:100%;height:92px}
 .sparkEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:11.5px;font-family:var(--mono)}
@@ -163,6 +173,13 @@ label.f{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:va
         <div id="sparkWrap"><canvas id="spark" width="620" height="184"></canvas><div class="sparkEmpty" id="sparkEmpty">尚無資料</div></div>
         <div class="readout" id="readout"></div>
         <div class="verdict" id="verdict">還沒收到任何一聲叫。</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>每一聲的結論</h2>
+      <div class="body">
+        <div class="concl" id="concl"><div class="none">還沒有任何一聲。一個檔案裡有幾聲，這裡就會有幾條結論。</div></div>
       </div>
     </div>
 
@@ -931,7 +948,7 @@ function commitEvent(slice, sr, source){
   }
   while(clouds.length>MAXCLOUDS) clouds.shift();
 
-  renderLatest(ev); renderTable(); save();
+  renderLatest(ev); renderConcl(); renderTable(); save();
   setState(running?'監聽中':'待機', running?'on':'');
   $('hint').textContent='已收 '+events.length+' 聲';
 }
@@ -985,6 +1002,39 @@ function renderLatest(ev){
                        : '文獻成貓 593 Hz（你的真實錄音還只有 '+ref.n+' 聲，合成示範不算）')+'</span></div>';
   $('readout').innerHTML=h;
   $('verdict').innerHTML=verdictText(ev);
+}
+// 一個檔案裡可能有好幾聲，每一聲都要有自己的結論，不能只留最後一聲的
+function shortConcl(ev){
+  const say = t => '<div class="say">'+t+'<span class="guess">這是猜的</span></div>';
+  if(!ev.readable)
+    return say('「……」')+'<div class="why">這一聲沒有聲帶振動，抽不出音高。嘶叫、噴氣與牙齒打顫原始研究也直接排除不分析（p. 57），所以<b>不給任何判定</b>。</div>';
+  const strong = ev.conf>=0.66, weak = ev.conf<0.38;
+  let line, why;
+  if(ev.dir==='rise'){
+    line = strong ? '「欸，看我一下，過來嘛。」' : weak ? '「好像在討什麼，但我自己也不太確定。」' : '「有事找你，不急。」';
+    why = '音高往上揚 '+ev.delta.toFixed(1)+' 個半音。文獻上<b>上升</b>較常見於<b>討注意</b>與<b>滿足</b>的情境（p. 59）。';
+  } else if(ev.dir==='fall'){
+    line = strong ? '「我不爽，別弄我。」' : weak ? '「聽起來有點不耐煩，但我自己也不太確定。」' : '「不太想要。」';
+    why = '音高往下壓 '+Math.abs(ev.delta).toFixed(1)+' 個半音。文獻上<b>下降</b>較常見於<b>不滿</b>與<b>緊張</b>的情境（p. 59）。';
+  } else {
+    line = '「（平平的一聲）」';
+    why = '音高幾乎沒有動（Δ '+(ev.delta>=0?'+':'')+ev.delta.toFixed(1)+' 半音）。文獻只區分上升與下降，<b>沒有對應這種情況的說法</b>。';
+  }
+  const cf = strong ? '走向明確。' : weak ? '走向明確度很低（'+(ev.conf*100).toFixed(0)+'%），這句話當玩笑看就好。' : '明確度普通（'+(ev.conf*100).toFixed(0)+'%）。';
+  return say(line)+'<div class="why">'+why+cf+'這台機器量的是音高走向，<b>不是在翻譯貓話</b>。</div>';
+}
+function renderConcl(){
+  const box=$('concl');
+  if(!events.length){ box.innerHTML='<div class="none">還沒有任何一聲。一個檔案裡有幾聲，這裡就會有幾條結論。</div>'; return; }
+  const show=events.slice(-30).reverse();
+  const extra = events.length>30 ? '<div class="none">上面只列最近 30 聲，全部 '+events.length+' 聲在資料模式的表格裡。</div>' : '';
+  box.innerHTML = show.map(ev=>{
+    const n=events.indexOf(ev)+1;
+    const dn = !ev.readable ? '判不出來' : ev.dir==='rise'?'上升':ev.dir==='fall'?'下降':'走向不明';
+    const cls = ev.readable ? ev.dir : 'flat';
+    const d = ev.readable ? '　Δ '+(ev.delta>=0?'+':'')+ev.delta.toFixed(1)+' 半音　明確度 '+(ev.conf*100).toFixed(0)+'%' : '';
+    return '<div class="item"><div class="hd">第 '+n+' 聲　'+esc(ev.source||'')+'　'+ev.duration.toFixed(2)+' s　<b class="'+cls+'">'+dn+'</b>'+d+'</div>'+shortConcl(ev)+'</div>';
+  }).join('')+extra;
 }
 function verdictText(ev){
   if(!ev.readable)
@@ -1152,7 +1202,7 @@ $('btnClear').onclick=()=>{
   if(!confirm('清空全部 '+events.length+' 聲的資料與標註？這個動作無法復原。')) return;
   events=[]; clouds=[]; liveCloud=null;
   localStorage.removeItem(LSKEY);
-  renderTable(); $('readout').innerHTML=''; $('verdict').textContent='已清空。';
+  renderTable(); renderConcl(); $('readout').innerHTML=''; $('verdict').textContent='已清空。';
   $('sparkEmpty').textContent='尚無資料'; $('sparkEmpty').style.display='flex';
   const sc=$('spark'); sc.getContext('2d').clearRect(0,0,sc.width,sc.height);
   $('hint').textContent='已清空';
@@ -1187,7 +1237,7 @@ document.querySelectorAll('#synthChips .chip').forEach(c=>{
 layout();
 window.addEventListener('resize', ()=>{ const n=NARROW; layout(); if(n!==NARROW) buildBase(); });
 
-load(); loadDemos(); renderTable();
+load(); loadDemos(); renderTable(); renderConcl();
 
 // 一打開就先跑一段合成示範，讓人立刻看得到效果；已經有自己的紀錄就不插隊
 if(!events.length) runSynth('rise');
