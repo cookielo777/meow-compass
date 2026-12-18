@@ -81,7 +81,7 @@ label.btn.primary:hover{background:#27875a}
 .concl .say .guess{font-size:10.5px;color:#7d8aa0;margin-left:6px;letter-spacing:.04em}
 .concl .why{font-size:11.5px;color:#8a93a6;line-height:1.5}
 .concl .item{display:flex;gap:10px;align-items:flex-start}
-.concl .thumb{flex:0 0 auto;width:46px;display:flex;align-items:center;justify-content:center}
+.concl .thumb{flex:0 0 auto;width:52px;display:flex;align-items:center;justify-content:center}
 .concl .thumb img{width:100%;height:auto;display:block}
 .concl .txt{flex:1 1 auto;min-width:0}
 .catbox{display:flex;align-items:flex-end;justify-content:center;min-height:96px;margin:4px 0 2px;transition:min-height .35s ease}
@@ -90,9 +90,9 @@ label.btn.primary:hover{background:#27875a}
   -webkit-mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 48%, transparent 92%);
   mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 48%, transparent 92%);
   transition:width .35s ease, opacity .35s ease}
-.catwrap img{width:100%;height:auto;display:block;filter:saturate(.45) contrast(1.04) brightness(.96)}
+.catwrap img{height:100%;width:auto;display:block;filter:saturate(.45) contrast(1.04) brightness(.96)}
 .catwrap .tint{position:absolute;inset:0;mix-blend-mode:color;opacity:.62;pointer-events:none}
-.concl .thumb .catwrap{opacity:.7}
+.concl .thumb .catwrap{opacity:.72}
 .tagline{font-size:11.5px;color:#8a93a6;line-height:1.55;margin:-2px 0 8px}
 .tagline b{color:var(--ink2)}
 .concl .rise{color:#ffb347}.concl .fall{color:#5fd0e6}.concl .flat{color:#8a93a6}
@@ -1030,11 +1030,11 @@ function catFor(ev){
 }
 // 明確度越高，貓越大：這是「放大縮小」的依據，不是隨便縮放
 // 明確度越高，貓越大也越清楚；判不準就淡到幾乎看不見，跟霧散開是同一個意思
-function catHTML(ev, w){
+function catHTML(ev, h){
   const src=catFor(ev); if(!src) return '';
   const c=moodHSL(ev.delta, ev.conf);
   const op=(0.3+0.6*clamp(ev.conf,0,1)).toFixed(2);
-  return '<span class="catwrap" style="width:'+w+'px;opacity:'+op+'">'+
+  return '<span class="catwrap" style="height:'+h+'px;opacity:'+op+'">'+
          '<img src="'+src+'" alt="'+(ev.dir==='rise'?'放鬆的貓':'生氣的貓')+'">'+
          '<span class="tint" style="background:hsl('+c.h+' '+c.s+'% '+c.l+'%)"></span></span>';
 }
@@ -1045,9 +1045,9 @@ function paintCat(ev){
     box.innerHTML='<span class="nocat">'+(ev&&!ev.readable?'抽不出音高，不給表情':'走向不明，不給表情')+'</span>';
     return;
   }
-  const w=Math.round(110+170*clamp(ev.conf,0,1));
-  box.style.minHeight=Math.round(w*0.82)+'px';
-  box.innerHTML=catHTML(ev,w);
+  const h=Math.round(96+132*clamp(ev.conf,0,1));
+  box.style.minHeight=(h+8)+'px';
+  box.innerHTML=catHTML(ev,h);
 }
 function shortConcl(ev){
   const say = t => '<div class="say">'+t+'<span class="guess">這是猜的</span></div>';
@@ -1078,7 +1078,7 @@ function renderConcl(){
     const dn = !ev.readable ? '判不出來' : ev.dir==='rise'?'上升':ev.dir==='fall'?'下降':'走向不明';
     const cls = ev.readable ? ev.dir : 'flat';
     const d = ev.readable ? '　Δ '+(ev.delta>=0?'+':'')+ev.delta.toFixed(1)+' 半音　明確度 '+(ev.conf*100).toFixed(0)+'%' : '';
-    const th='<div class="thumb">'+catHTML(ev,46)+'</div>';
+    const th='<div class="thumb">'+catHTML(ev,48)+'</div>';
     return '<div class="item">'+th+'<div class="txt"><div class="hd">第 '+n+' 聲　'+esc(ev.source||'')+'　'+ev.duration.toFixed(2)+' s　<b class="'+cls+'">'+dn+'</b>'+d+'</div>'+shortConcl(ev)+'</div></div>';
   }).join('')+extra;
 }
