@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>貓叫聲羅盤</title>
+<style>
+:root{
+  --bg:#07090e; --bg2:#0d1118; --panel:#11161f; --line:#1e2735;
+  --ink:#e8edf5; --ink2:#9aa7bb; --ink3:#5d6b80;
+  --rise:#ffb347; --fall:#6aa8ff; --flat:#8e9bb0;
+  --accent:#ffd166; --bad:#ff6b6b;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Helvetica Neue","PingFang TC","Noto Sans TC",system-ui,sans-serif;
+  font-size:15px; line-height:1.65; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 16px 80px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:.02em;font-weight:600}
+.sub{color:var(--ink2);font-size:13.5px;margin:0 0 22px}
+.sub b{color:var(--accent);font-weight:600}
+
+.bar{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:12px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;margin-bottom:14px;
+}
+button{
+  font:inherit;font-size:13.5px;color:var(--ink);background:#1a2130;
+  border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;
+  transition:background .15s,border-color .15s;
+}
+button:hover:not(:disabled){background:#222c3e;border-color:#2e3b50}
+button:disabled{opacity:.4;cursor:default}
+button.go{background:#1f6f4a;border-color:#2b8f60}
+button.go:hover:not(:disabled){background:#27875a}
+button.stop{background:#7a2b2b;border-color:#9c3838}
+label.btn{font:inherit;font-size:13px;color:var(--ink);background:#1a2130;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;display:inline-block}
+label.btn:hover{background:#222c3e;border-color:#2e3b50}
+label.btn.primary{background:#1f6f4a;border-color:#2b8f60;font-size:15px;font-weight:600;padding:9px 18px}
+label.btn.primary:hover{background:#27875a}
+.sep{width:1px;height:22px;background:var(--line);margin:0 2px}
+
+.spacer{flex:1}
+.lvl{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+.lvlbar{width:120px;height:7px;background:#070a0f;border:1px solid var(--line);border-radius:4px;overflow:hidden;position:relative}
+.lvlfill{height:100%;width:0;background:linear-gradient(90deg,#2b8f60,#ffd166,#ff6b6b);transition:width .05s}
+.lvlthr{position:absolute;top:-3px;width:2px;height:13px;background:var(--accent)}
+.state{font-family:var(--mono);font-size:11.5px;padding:3px 9px;border-radius:5px;background:#070a0f;border:1px solid var(--line);color:var(--ink3)}
+.state.on{color:var(--accent);border-color:#4a4327}
+.state.rec{color:#ff6b6b;border-color:#5a2b2b;background:#1a0d0d}
+
+.grid{display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);
+  margin:0;padding:11px 14px;border-bottom:1px solid var(--line);font-weight:600}
+.card .body{padding:14px}
+#compassWrap{position:relative;background:#04060a}
+#compass{display:block;width:100%;height:auto}
+.hint{position:absolute;right:16px;bottom:10px;font-size:11px;color:var(--ink3);font-family:var(--mono);pointer-events:none;text-align:right;max-width:46%}
+
+.readout{font-family:var(--mono);font-size:12px}
+.readout .row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #161d28}
+.readout .row:last-child{border:0}
+.readout .k{color:var(--ink3)}
+.readout .v{color:var(--ink);text-align:right}
+.readout .v.rise{color:var(--rise)} .readout .v.fall{color:var(--fall)} .readout .v.flat{color:var(--flat)}
+.verdict{margin-top:12px;padding:11px 12px;background:#0a0e15;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.6;color:var(--ink2)}
+.verdict b{color:var(--ink)}
+#sparkWrap{height:92px;background:#04060a;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;position:relative}
+#spark{display:block;width:100%;height:92px}
+.sparkEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:11.5px;font-family:var(--mono)}
+
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-top:14px}
+details>summary{cursor:pointer;padding:11px 14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:600;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸ ";color:var(--ink3)}
+details[open]>summary::before{content:"▾ "}
+details>summary:hover{color:var(--ink2)}
+.dbody{padding:0 14px 14px;border-top:1px solid var(--line);padding-top:14px}
+
+.tw{overflow-x:auto;margin:0 -14px;padding:0 14px}
+table{border-collapse:collapse;width:100%;font-size:11.5px;font-family:var(--mono);white-space:nowrap}
+th{text-align:left;color:var(--ink3);font-weight:600;padding:6px 9px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+td{padding:5px 9px;border-bottom:1px solid #141a24;color:var(--ink2)}
+tr:hover td{background:#141a24}
+td.num{text-align:right;color:var(--ink)}
+select,input[type=text]{font:inherit;font-size:11.5px;font-family:var(--mono);background:#0a0e15;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:3px 5px}
+input[type=text]{width:110px}
+input[type=range]{width:110px;accent-color:var(--accent)}
+input[type=number]{font:inherit;font-size:11.5px;font-family:var(--mono);background:#0a0e15;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:3px 5px;width:62px}
+label.f{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink2);font-family:var(--mono)}
+.tiny{font-size:11px;color:var(--ink3);line-height:1.6}
+.warnbox{background:#1a0d0d;border:1px solid #5a2b2b;color:#ffb3b3;padding:9px 11px;border-radius:8px;font-size:12px;margin-bottom:12px;display:none}
+.warnbox.show{display:block}
+.src{font-size:11.5px;color:var(--ink3);line-height:1.75}
+.src a{color:var(--ink2)}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--ink3);font-size:12px;transition:.15s}
+.drop.hot{border-color:var(--accent);color:var(--accent);background:#14110a}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11.5px;padding:5px 11px;border-radius:999px;background:#1a2130;border:1px solid var(--line);cursor:pointer;color:var(--ink2)}
+.chip:hover{border-color:#2e3b50;color:var(--ink)}
+@media(max-width:760px){
+  .wrap{padding:18px 12px 60px}
+  h1{font-size:21px}
+  .bar{gap:7px;padding:10px}
+  label.btn.primary{width:100%;text-align:center}
+  .spacer{display:none}
+  .lvl{width:100%;justify-content:space-between}
+  .lvlbar{flex:1}
+  label.f{width:100%;justify-content:space-between}
+  input[type=range]{flex:1}
+  .hint{position:static;max-width:none;text-align:left;padding:8px 12px;background:#070a0f;border-top:1px solid var(--line)}
+  .verdict{font-size:13px}
+  .readout{font-size:12.5px}
+  details>summary{letter-spacing:.08em}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>貓叫聲羅盤</h1>
+<p class="sub">收一聲貓叫，量它的音高走向，然後把<b>判讀的不確定性畫成霧</b>。霧越散，代表這台機器越不確定。</p>
+
+<div class="warnbox" id="warn"></div>
+
+<video id="vid" playsinline muted style="display:none"></video>
+
+<div class="bar">
+  <label class="btn primary" id="lblPick">選一段貓叫<input type="file" id="pick" accept="audio/*" multiple hidden></label>
+  <span class="sep"></span>
+  <button id="btnMic">開麥克風</button>
+  <button id="btnStop" class="stop" disabled>停止</button>
+  <button id="btnCam">開鏡頭</button>
+  <span class="state" id="state">待機</span>
+  <div class="spacer"></div>
+  <div class="lvl">
+    <span id="dbTxt">—— dBFS</span>
+    <div class="lvlbar"><div class="lvlfill" id="lvlfill"></div><div class="lvlthr" id="lvlthr"></div></div>
+  </div>
+  <label class="f">門檻 <input type="range" id="thr" min="-70" max="-15" step="1" value="-45"><span id="thrTxt" style="width:46px">-45 dB</span></label>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>情緒羅盤</h2>
+    <div id="compassWrap">
+      <canvas id="compass" width="1200" height="820"></canvas>
+      <div class="hint" id="hint">按左上角「選一段貓叫」挑一個音檔，或直接拖進這個頁面</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>最新這一聲</h2>
+      <div class="body">
+        <div id="sparkWrap"><canvas id="spark" width="620" height="184"></canvas><div class="sparkEmpty" id="sparkEmpty">尚無資料</div></div>
+        <div class="readout" id="readout"></div>
+        <div class="verdict" id="verdict">還沒收到任何一聲叫。</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>示範素材</h2>
+      <div class="body">
+        <p class="tiny" style="margin:0 0 9px">下面三段是<b style="color:var(--accent)">程式當場合成的假聲音，不是真的貓叫</b>，用來讓你一打開就看得到效果，也用來測這台機器會不會承認自己判不出來。</p>
+        <div class="chips" id="synthChips">
+          <span class="chip" data-synth="rise">合成示範：上揚</span>
+          <span class="chip" data-synth="fall">合成示範：下滑</span>
+          <span class="chip" data-synth="noise">合成示範：環境雜訊</span>
+        </div>
+        <div class="chips" id="demoChips" style="margin-top:7px"></div>
+        <div class="drop" id="drop" style="margin-top:11px">把 .wav、.mp3 或 .m4a 拖進來分析<br><span style="font-size:11px">（整個頁面都可以當放置區）</span><br><label class="btn" for="pick" style="margin-top:9px;display:inline-block">選檔案</label></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<details id="dData">
+  <summary>資料模式：逐聲標註與匯出</summary>
+  <div class="dbody">
+    <div class="bar" style="margin-bottom:12px">
+      <button id="btnCsv">匯出 CSV</button>
+      <button id="btnClear">清空全部</button>
+      <div class="spacer"></div>
+      <span class="tiny" id="baseInfo"></span>
+    </div>
+    <div class="tw"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <p class="tiny" style="margin-top:11px">標註類別沿用 Meowsic 專案的標註體系（Schötz et al. 2019, Table 2 與 Table 3, p. 57），這樣你的資料才能跟文獻對照。音檔只存在這次開啟的頁面記憶裡，數值與標註會存進瀏覽器，關掉再回來還在。</p>
+  </div>
+</details>
+
+<details id="dParam">
+  <summary>偵測參數</summary>
+  <div class="dbody">
+    <div style="display:flex;flex-wrap:wrap;gap:16px">
+      <label class="f">最短 <input type="number" id="pMin" value="120" step="10"> ms</label>
+      <label class="f">最長 <input type="number" id="pMax" value="4000" step="100"> ms</label>
+      <label class="f">尾音靜默 <input type="number" id="pHang" value="300" step="50"> ms</label>
+      <label class="f">f0 下限 <input type="number" id="pFmin" value="150" step="10"> Hz</label>
+      <label class="f">f0 上限 <input type="number" id="pFmax" value="2500" step="100"> Hz</label>
+      <label class="f">有聲門檻 <input type="number" id="pClar" value="0.45" step="0.05"> </label>
+    </div>
+    <p class="tiny" style="margin-top:11px">f0 預設範圍涵蓋成貓（文獻平均 593 Hz）與幼貓（1238 Hz）。有聲門檻是自相關清晰度，低於這個值的音框當成無聲丟掉，跟論文處理嘶叫與牙齒打顫的方式一致。</p>
+  </div>
+</details>
+
+<details id="dHonest">
+  <summary>這台機器判不準的六個理由</summary>
+  <div class="dbody">
+    <ol class="src" style="margin:0;padding-left:20px">
+      <li><b>文獻沒做顯著檢定。</b>音高走向與心理狀態的關聯，原文用的字是 a general tendency（一般傾向），整篇沒有附任何統計檢定或效果量（Schötz et al. 2019, p. 59）。</li>
+      <li><b>研究者自己也只是中度同意。</b>兩位標註者判斷貓的狀態，kappa 值從 0.43 到 0.97，平均 0.70（p. 57）。</li>
+      <li><b>縱軸沒有文獻對應。</b>論文只給了走向，沒有說音高偏高或偏低對應什麼狀態。這個頁面的縱軸只是量測值，不是判讀依據。</li>
+      <li><b>「走向明確度」不等於「判得準」。</b>這個百分比的組成是：音高滑了多大佔一半，有聲比例佔四分之一，軌跡多接近直線佔四分之一。它<b>完全沒有在量這是不是一隻貓</b>，也沒有在量錄音乾不乾淨。一段 900 到 1600 Hz 的純正弦掃頻，沒有任何貓的特徵，一樣會拿到 98%，並附上一句有頁碼的文獻說法。微波爐嗶聲、鳥叫、門軸轉動都一樣。看到高百分比請讀成「音高滑得很大」，不要讀成「機器很確定這是什麼意思」。</li>
+      <li><b>440 段真貓叫跑完，關聯弱到不能用在單次判讀。</b>拿 CatMeows 資料集（21 隻貓、440 段、標了情境）全部跑過一次：負面情境（單獨關在陌生環境）判成下降的佔 46.8%、上升 22.7%，等飯與梳毛接近五五波。族群層次有統計顯著（卡方 7.23，df=2，N=279，p≈.03），但看到「下降」時，這一聲來自負面情境的機率只從 52.8% 升到 61.3%。同樣在隔離情境下，各隻貓的下降比例從 20% 到 67% 都有，個體差異比情境差異大。另外真貓叫的走向明確度中位數只有 0.69，合成示範音是 0.98，所以別拿示範音的數字當基準。</li>
+      <li><b>呼嚕不等於開心。</b>Meowsic 的分類頁明寫呼嚕出現在貓滿足、飢餓、緊張、疼痛、生產與臨終時。任何把呼嚕當開心指標的設計都是錯的。</li>
+    </ol>
+    <p class="src" style="margin:14px 0 0">
+      主要來源：Schötz, S., van de Weijer, J., &amp; Eklund, R. (2019). Phonetic Methods in Cat Vocalisation Studies: A report from the Meowsic project. <i>Proceedings from FONETIK 2019</i>, Stockholm, pp. 55-60.<br>
+      驗證資料：Ludovico, L. A., Ntalampiras, S., Presti, G., Cannas, S., Battini, M., &amp; Mattiello, S. (2021). CatMeows: A publicly-available dataset of cat vocalizations. <i>MultiMedia Modeling 2021</i>, LNCS 12573, pp. 230-243（CC BY-NC 4.0，DOI 10.5281/zenodo.4008297）。
+      <a href="https://doi.org/10.5281/zenodo.3245999" target="_blank" rel="noopener">DOI 10.5281/zenodo.3245999</a>（CC BY 4.0）<br>
+      分類體系：<a href="http://meowsic.se/catvoc.html" target="_blank" rel="noopener">meowsic.se/catvoc.html</a>，溯源至 Moelk, M. (1944). Vocalizing in the House-Cat. <i>American Journal of Psychology</i>, 57, 184-205.<br>
+      量測方法對照：論文用 Praat 產生 f0 曲線後<b>逐條人工核對</b>，並依每隻貓調整 f0 上下限。本頁是瀏覽器自動抽取，沒有這層人工把關，誤差會比論文大。
+    </p>
+  </div>
+</details>
+
+</div>
+<script>
+'use strict';
+/* ============================================================
+   貓叫聲羅盤 app.js
+   資料層：收一聲叫 -> 抽 f0 軌跡 -> 算走向與信心
+   呈現層：粒子即時被音量與音高驅動，顏色隨當下走向變暖變冷，
+          叫完飄到羅盤上定住成一團霧，霧的大小就是信心的倒數
+   文獻基準：Schötz, van de Weijer & Eklund (2019), FONETIK 2019, pp. 55-60
+   ============================================================ */
+
+/* ---------- 文獻數字（FONETIK 2019, Table 5, p.59） ---------- */
+const LIT = {
+  adult : { f0mean:593,  f0min:521,  f0max:659,  f0sd:38, dur:0.689, n:45 },
+  kitten: { f0mean:1238, f0min:1138, f0max:1307, f0sd:48, dur:0.488, n:9  }
+};
+/* 標註類別：Table 2 與 Table 3, p.57 */
+const CTX_OPTS = [['','（未標）'],['food','food 食物'],['drin','drin 喝水'],['door','door 門窗'],
+  ['play','play 玩'],['cudd','cudd 被摸'],['lift','lift 被抱起'],['tbox','tbox 運輸籠'],
+  ['vets','vets 看醫生'],['rest','rest 休息'],['terr','terr 地盤'],['gree','gree 問候'],
+  ['groo','groo 理毛'],['isol','isol 被隔離'],['hunt','hunt 狩獵'],['outs','outs 戶外'],
+  ['walk','walk 走動'],['bath','bath 洗澡'],['othe','othe 其他']];
+const ST_OPTS = [['','（未標）'],['con','con 滿足'],['dis','dis 不滿'],['att','att 討注意'],
+  ['str','str 緊張'],['foc','foc 專注'],['aro','aro 亢奮'],['neu','neu 中性']];
+
+/* ---------- 小工具 ---------- */
+const $ = id => document.getElementById(id);
+// 檔名與備註是使用者給的字串，進 HTML 前一律跳脫
+const esc = t => String(t==null?'':t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v,a,b) => v<a?a:(v>b?b:v);
+const lerp  = (a,b,t) => a+(b-a)*t;
+const avg   = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+function rmsOf(b,from,to){ from=from||0; to=(to===undefined)?b.length:to;
+  let s=0; for(let i=from;i<to;i++) s+=b[i]*b[i]; return Math.sqrt(s/Math.max(1,to-from)); }
+const dbfs = r => 20*Math.log10(r+1e-12);
+function median(a){ if(!a.length) return 0; const b=Array.from(a).sort((x,y)=>x-y);
+  const m=b.length>>1; return b.length%2 ? b[m] : (b[m-1]+b[m])/2; }
+function medianFilter(a,k){ k=k||5; if(a.length<k) return a.slice();
+  const h=k>>1, out=new Array(a.length);
+  for(let i=0;i<a.length;i++) out[i]=median(a.slice(Math.max(0,i-h),Math.min(a.length,i+h+1)));
+  return out; }
+function decimate(buf,f){ if(f<=1) return buf;
+  const n=Math.floor(buf.length/f), out=new Float32Array(n);
+  for(let i=0;i<n;i++){ let s=0; for(let j=0;j<f;j++) s+=buf[i*f+j]; out[i]=s/f; }
+  return out; }
+
+/* ---------- f0：正規化自相關 + 防八度誤判 + 拋物線內插 ---------- */
+function detectF0(x, sr, fmin, fmax){
+  const n = x.length;
+  const minLag = Math.max(2, Math.floor(sr/fmax));
+  const maxLag = Math.min(Math.floor(sr/fmin), n-2);
+  if (maxLag <= minLag+1) return {f0:0, clarity:0};
+  let mean=0; for(let i=0;i<n;i++) mean+=x[i]; mean/=n;
+  const y=new Float32Array(n);
+  for(let i=0;i<n;i++) y[i]=x[i]-mean;
+  const nac=new Float32Array(maxLag+2);
+  for(let lag=minLag; lag<=maxLag; lag++){
+    const m=n-lag; let s=0,e1=0,e2=0;
+    for(let i=0;i<m;i++){ const a=y[i], b=y[i+lag]; s+=a*b; e1+=a*a; e2+=b*b; }
+    const d=Math.sqrt(e1*e2);
+    nac[lag]= d>1e-12 ? s/d : 0;
+  }
+  let best=0;
+  for(let lag=minLag; lag<=maxLag; lag++) if(nac[lag]>best) best=nac[lag];
+  if(best<=0.02) return {f0:0, clarity:0};
+  // 自相關在真實週期的整數倍也會有峰，取接近最高峰的最小 lag 可避免判成低八度
+  const TH=best*0.92; let pick=-1;
+  for(let lag=minLag+1; lag<maxLag; lag++){
+    if(nac[lag]>=TH && nac[lag]>=nac[lag-1] && nac[lag]>=nac[lag+1]){ pick=lag; break; }
+  }
+  if(pick<0) for(let lag=minLag; lag<=maxLag; lag++) if(nac[lag]===best){ pick=lag; break; }
+  let L=pick;
+  if(pick>minLag && pick<maxLag){
+    const a=nac[pick-1], b=nac[pick], c=nac[pick+1], den=2*(a-2*b+c);
+    if(Math.abs(den)>1e-12){ const off=(a-c)/den; if(Math.abs(off)<1) L=pick+off; }
+  }
+  return { f0: sr/L, clarity: nac[pick] };
+}
+
+/* ---------- FFT 與頻譜重心 ---------- */
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){
+    let bit=n>>1;
+    for(; j&bit; bit>>=1) j^=bit;
+    j^=bit;
+    if(i<j){ let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t; }
+  }
+  for(let len=2;len<=n;len<<=1){
+    const ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang), h=len>>1;
+    for(let i=0;i<n;i+=len){
+      let cr=1, ci=0;
+      for(let k=0;k<h;k++){
+        const pr=re[i+k], pi=im[i+k];
+        const qr=re[i+k+h]*cr - im[i+k+h]*ci;
+        const qi=re[i+k+h]*ci + im[i+k+h]*cr;
+        re[i+k]=pr+qr; im[i+k]=pi+qi;
+        re[i+k+h]=pr-qr; im[i+k+h]=pi-qi;
+        const nr=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=nr;
+      }
+    }
+  }
+}
+let HANN=null;
+function spectralCentroid(buf, sr){
+  const N=2048;
+  if(!HANN){ HANN=new Float64Array(N); for(let i=0;i<N;i++) HANN[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1)); }
+  const nwin=Math.max(1, Math.floor(buf.length/N));
+  let acc=0, cnt=0;
+  for(let w=0; w<nwin; w++){
+    const off=w*N, re=new Float64Array(N), im=new Float64Array(N);
+    for(let i=0;i<N;i++){ const s=(off+i<buf.length)?buf[off+i]:0; re[i]=s*HANN[i]; }
+    fft(re,im);
+    let num=0, den=0;
+    for(let k=1;k<N/2;k++){ const m=Math.hypot(re[k],im[k]); num+=(k*sr/N)*m; den+=m; }
+    if(den>1e-9){ acc+=num/den; cnt++; }
+  }
+  return cnt? acc/cnt : 0;
+}
+
+/* ---------- 曲線工具 ---------- */
+function resample100(pts){
+  const out=new Array(100);
+  for(let i=0;i<100;i++){
+    const x=i/99;
+    let j=0; while(j<pts.length-1 && pts[j+1].x<x) j++;
+    const p=pts[j], q=pts[Math.min(pts.length-1,j+1)];
+    out[i]=(q.x===p.x)? p.y : p.y+(q.y-p.y)*((x-p.x)/(q.x-p.x));
+  }
+  return out;
+}
+function linreg(pts){
+  const n=pts.length; let sx=0,sy=0,sxx=0,sxy=0;
+  for(let i=0;i<n;i++){ const p=pts[i]; sx+=p.x; sy+=p.y; sxx+=p.x*p.x; sxy+=p.x*p.y; }
+  const den=n*sxx-sx*sx;
+  const m=Math.abs(den)<1e-12?0:(n*sxy-sx*sy)/den;
+  return { m, b:(sy-m*sx)/n };
+}
+
+/* ---------- 核心：分析一聲叫 ---------- */
+function analyze(samples, sr, opt){
+  const fl=Math.max(1,Math.floor(sr*0.01));
+  const env=[];
+  for(let i=0;i+fl<=samples.length;i+=fl) env.push(rmsOf(samples,i,i+fl));
+  if(!env.length) return null;
+  let peak=0; for(let i=0;i<env.length;i++) if(env[i]>peak) peak=env[i];
+  if(peak<=1e-6) return null;
+  const cut=peak*0.15;
+  let a=0, b=env.length-1;
+  while(a<env.length && env[a]<cut) a++;
+  while(b>a && env[b]<cut) b--;
+  const core=samples.subarray(a*fl, Math.min(samples.length,(b+1)*fl));
+  const duration=core.length/sr;
+  if(duration<0.03) return null;
+
+  const dec=Math.max(1,Math.round(sr/24000)), dsr=sr/dec, ds=decimate(core,dec);
+  let win=1024; while(win>256 && win>ds.length) win>>=1;
+  const hop=Math.max(64, win>>2);
+  const raw=[];
+  for(let i=0; i+win<=ds.length; i+=hop){
+    const r=detectF0(ds.subarray(i,i+win), dsr, opt.fmin, opt.fmax);
+    raw.push({ t:(i+win/2)/dsr, f0:r.f0, cl:r.clarity });
+  }
+  if(!raw.length){
+    const r=detectF0(ds, dsr, opt.fmin, opt.fmax);
+    raw.push({ t:duration/2, f0:r.f0, cl:r.clarity });
+  }
+  const res={ duration, sr, nFrames:raw.length, peakDb:dbfs(peak),
+              centroid:spectralCentroid(core,sr),
+              voicedRatio: raw.filter(f=>f.cl>=opt.clarity).length/raw.length };
+  let vs=raw.filter(f=>f.cl>=opt.clarity && f.f0>0);
+  if(vs.length>=5){
+    const sm=medianFilter(vs.map(f=>f.f0),5);
+    vs=vs.map((f,i)=>({ t:f.t, f0:sm[i], cl:f.cl }));
+  }
+  if(vs.length<4){
+    res.readable=false;
+    res.reason='有聲音框只有 '+vs.length+' 個，不足以畫出音高走向';
+    return res;
+  }
+  const f0s=vs.map(f=>f.f0);
+  res.f0mean=avg(f0s);
+  res.f0min=Math.min.apply(null,f0s);
+  res.f0max=Math.max.apply(null,f0s);
+  res.f0sd=Math.sqrt(avg(f0s.map(v=>(v-res.f0mean)*(v-res.f0mean))));
+  // 照論文做法：換成半音、相對自己的最低音，時間正規化後取 100 點
+  const t0=vs[0].t, t1=vs[vs.length-1].t, span=Math.max(1e-6,t1-t0);
+  const pts=vs.map(f=>({ x:(f.t-t0)/span, y:12*Math.log2(f.f0/res.f0min) }));
+  res.contour=resample100(pts);
+  res.delta=avg(res.contour.slice(75))-avg(res.contour.slice(0,25));
+  const lr=linreg(pts);
+  res.slope=lr.m;
+  res.jitter=Math.sqrt(avg(pts.map(p=>{ const d=p.y-(lr.m*p.x+lr.b); return d*d; })));
+  res.dir = res.delta>=1.5 ? 'rise' : (res.delta<=-1.5 ? 'fall' : 'flat');
+  const cD=clamp(Math.abs(res.delta)/4,0,1);
+  const cV=clamp((res.voicedRatio-0.25)/0.55,0,1);
+  const cS=clamp(1-res.jitter/3,0,1);
+  res.conf=cD*0.5+cV*0.25+cS*0.25;
+  res.confParts={cD,cV,cS};
+  res.readable=true;
+  return res;
+}
+
+/* ---------- WAV 匯出 ---------- */
+function toWav(s, sr){
+  const n=s.length, buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
+  const w=(o,str)=>{ for(let i=0;i<str.length;i++) v.setUint8(o+i, str.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt ');
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  w(36,'data'); v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){ const x=clamp(s[i],-1,1); v.setInt16(44+i*2, x<0?x*0x8000:x*0x7fff, true); }
+  return new Blob([buf],{type:'audio/wav'});
+}
+
+/* ============================================================
+   呈現層：心情配色 + 粒子
+   ============================================================ */
+function moodHSL(delta, conf){
+  const t=clamp(delta/5,-1,1);
+  // 上升走暖（琥珀到朱紅），下降走冷（天藍到青），走向越強、信心越高就越飽和
+  const hue = t>=0 ? lerp(46,8,t) : lerp(202,172,-t);
+  const k = Math.min(1,Math.abs(t)*1.35)*clamp(conf,0.12,1);
+  const sat = 20 + 80*k;
+  const lig = 50 + 16*clamp(conf,0,1);
+  return { h:Math.round(hue/4)*4, s:Math.round(sat/4)*4, l:Math.round(lig/2)*2 };
+}
+const SPRITES=new Map();
+function glowSprite(c){
+  const key=c.h+'_'+c.s+'_'+c.l;
+  if(SPRITES.has(key)) return SPRITES.get(key);
+  const S=64, cv=document.createElement('canvas'); cv.width=cv.height=S;
+  const g=cv.getContext('2d');
+  const rg=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+  // 疊加混色會往白色衝，所以核心不要加太亮，否則顏色會被洗掉
+  rg.addColorStop(0.00, 'hsla('+c.h+' '+Math.min(100,c.s+22)+'% '+Math.min(60,c.l)+'% / 0.88)');
+  rg.addColorStop(0.20, 'hsla('+c.h+' '+Math.min(100,c.s+16)+'% '+Math.min(56,c.l-4)+'% / 0.58)');
+  rg.addColorStop(0.50, 'hsla('+c.h+' '+Math.min(100,c.s+8)+'% '+Math.max(28,c.l-8)+'% / 0.20)');
+  rg.addColorStop(1.00, 'hsla('+c.h+' '+c.s+'% '+c.l+'% / 0)');
+  g.fillStyle=rg; g.fillRect(0,0,S,S);
+  SPRITES.set(key,cv); return cv;
+}
+function makeCloud(x,y,color,spread,live){
+  const n = live? 180 : 64, ps=new Array(n);
+  for(let i=0;i<n;i++){
+    ps[i]={ a:Math.random()*6.2832, r:Math.sqrt(Math.random()),
+            x:x+(Math.random()-0.5)*8, y:y+(Math.random()-0.5)*8,
+            sz:1.0+Math.random()*2.8, ph:Math.random()*6.2832, sp:0.35+Math.random()*1.0 };
+  }
+  return { x, y, spread, color, sprite:glowSprite(color), ps, live, alpha:1, ev:null, born:performance.now() };
+}
+const MAXCLOUDS=22;
+let clouds=[], liveCloud=null;
+
+/* ============================================================
+   羅盤畫布
+   ============================================================ */
+const XR=8, YR=12;
+// 窄螢幕時畫布被縮到三百多像素寬，字會小到看不見，所以整組字級與邊界跟著放大
+let FS=1, NARROW=false, M={l:104,r:38,t:58,b:96};
+function fnt(w,px,fam){ return w+' '+Math.round(px*FS)+'px '+fam; }
+const MONO='ui-monospace,Menlo,monospace';
+const SANS='"Helvetica Neue","PingFang TC",sans-serif';
+function layout(){
+  NARROW = window.innerWidth < 760;
+  FS = NARROW ? 1.9 : 1;
+  M  = NARROW ? {l:150,r:30,t:96,b:152} : {l:104,r:38,t:58,b:96};
+  baseCv=null;
+}
+const cv=$('compass'), g2=cv.getContext('2d');
+let baseCv=null;
+function toPx(delta, stRel){
+  return { x: M.l + (clamp(delta,-XR,XR)+XR)/(2*XR)*(cv.width-M.l-M.r),
+           y: M.t + (YR-clamp(stRel,-YR,YR))/(2*YR)*(cv.height-M.t-M.b) };
+}
+function buildBase(){
+  const W=cv.width, H=cv.height;
+  baseCv=document.createElement('canvas'); baseCv.width=W; baseCv.height=H;
+  const g=baseCv.getContext('2d');
+  const iw=W-M.l-M.r, ih=H-M.t-M.b;
+  // 左冷右暖的色帶，中間刻意用漸層而不是硬線，因為文獻只說傾向
+  const lg=g.createLinearGradient(M.l,0,M.l+iw,0);
+  lg.addColorStop(0.00,'hsla(206 60% 46% / 0.16)');
+  lg.addColorStop(0.34,'hsla(206 40% 46% / 0.05)');
+  lg.addColorStop(0.50,'hsla(220 8%  50% / 0.015)');
+  lg.addColorStop(0.66,'hsla(34 45% 50% / 0.05)');
+  lg.addColorStop(1.00,'hsla(30 70% 52% / 0.16)');
+  g.fillStyle=lg; g.fillRect(M.l,M.t,iw,ih);
+  // 格線
+  g.strokeStyle='#161d28'; g.lineWidth=1;
+  for(let s=-XR;s<=XR;s+=2){ const p=toPx(s,0);
+    g.beginPath(); g.moveTo(p.x,M.t); g.lineTo(p.x,M.t+ih); g.stroke(); }
+  for(let s=-YR;s<=YR;s+=4){ const p=toPx(0,s);
+    g.beginPath(); g.moveTo(M.l,p.y); g.lineTo(M.l+iw,p.y); g.stroke(); }
+  // 中軸
+  const c0=toPx(0,0);
+  g.strokeStyle='#2a3444'; g.setLineDash([4,6]);
+  g.beginPath(); g.moveTo(c0.x,M.t); g.lineTo(c0.x,M.t+ih); g.stroke();
+  g.beginPath(); g.moveTo(M.l,c0.y); g.lineTo(M.l+iw,c0.y); g.stroke();
+  g.setLineDash([]);
+  // 刻度
+  g.fillStyle='#5d6b80'; g.font=fnt(500,22,MONO); g.textAlign='center';
+  const stepX = NARROW?8:4;
+  for(let s=-XR;s<=XR;s+=stepX){ const p=toPx(s,0); g.fillText((s>0?'+':'')+s, p.x, M.t+ih+Math.round(34*FS)); }
+  g.textAlign='right';
+  for(let s=-YR;s<=YR;s+=4){ const p=toPx(0,s); g.fillText((s>0?'+':'')+s, M.l-Math.round(14*FS), p.y+Math.round(8*FS)); }
+  // 標題
+  g.font=fnt(600,NARROW?22:27,SANS);
+  g.textAlign='left';  g.fillStyle='#6aa8ff';
+  g.fillText(NARROW?'下降｜不滿、緊張':'下降　文獻上較常見於 不滿 與 緊張', M.l+14, M.t-Math.round(22*FS));
+  g.textAlign='right'; g.fillStyle='#ffb347';
+  g.fillText(NARROW?'上升｜討注意、滿足':'上升　文獻上較常見於 討注意 與 滿足', M.l+iw-14, M.t-Math.round(22*FS));
+  g.textAlign='center'; g.fillStyle='#5d6b80'; g.font=fnt(500,NARROW?18:22,MONO);
+  g.fillText(NARROW?'音高走向 Δ半音':'音高走向　Δ半音（末段四分之一 減 首段四分之一）', M.l+iw/2, H-Math.round(26*FS));
+  g.save(); g.translate(Math.round(30*FS),M.t+ih/2); g.rotate(-Math.PI/2); g.textAlign='center';
+  g.fillStyle='#4a5565';
+  g.fillText(NARROW?'音高（半音）｜無文獻對應':'相對基準的音高（半音）　此軸無文獻對應', 0, 0); g.restore();
+  // 中間的模糊地帶
+  g.fillStyle='#3a4556'; g.font=fnt(500,21,MONO); g.textAlign='center';
+  g.fillText('走向不明', c0.x, M.t+Math.round(26*FS));
+}
+
+/* ---------- 即時狀態 ---------- */
+let liveLevel=0, liveF0=0, liveF0s=[], liveDelta=0, liveConf=0;
+
+/* ---------- 鏡頭：即時背景 ---------- */
+let vstream=null, vidReady=false;
+const vid=$('vid');
+async function toggleCam(){
+  if(vstream){ stopCam(); return; }
+  try{
+    vstream=await navigator.mediaDevices.getUserMedia({ video:{
+      facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720} } });
+  }catch(err){
+    const embedded = window.self !== window.top;
+    const pol = !!(document.featurePolicy && !document.featurePolicy.allowsFeature('camera'));
+    showWarn(embedded||pol
+      ? '這個頁面被嵌在別人的框架裡，框架沒有開放鏡頭權限。鏡頭只能在自己的電腦用 localhost 開。'
+      : '拿不到鏡頭：'+err.name+'。');
+    vstream=null; return;
+  }
+  vid.srcObject=vstream;
+  try{ await vid.play(); }catch(e){}
+  vidReady=true;
+  $('btnCam').textContent='關鏡頭'; $('btnCam').classList.add('go');
+}
+function stopCam(){
+  if(vstream){ vstream.getTracks().forEach(t=>t.stop()); vstream=null; }
+  vidReady=false; vid.srcObject=null;
+  $('btnCam').textContent='開鏡頭'; $('btnCam').classList.remove('go');
+}
+function drawCam(){
+  const W=cv.width, H=cv.height, vw=vid.videoWidth, vh=vid.videoHeight;
+  // 只畫在羅盤方框裡面，邊界外留給刻度與軸標，不然字會被影像吃掉
+  const iw=W-M.l-M.r, ih=H-M.t-M.b;
+  g2.fillStyle='#04060a'; g2.fillRect(0,0,W,H);
+  g2.save();
+  g2.beginPath(); g2.rect(M.l,M.t,iw,ih); g2.clip();
+  const sc=Math.max(iw/vw,ih/vh), dw=vw*sc, dh=vh*sc;
+  g2.drawImage(vid, M.l+(iw-dw)/2, M.t+(ih-dh)/2, dw, dh);
+  // 用當下心情的色相染整面畫面：保留亮度，所以貓還看得見，判不準時色度掉光會變灰
+  const m = liveCloud ? liveCloud.color : (clouds.length ? clouds[clouds.length-1].color : null);
+  if(m){
+    g2.globalCompositeOperation='color';
+    g2.fillStyle='hsl('+m.h+' '+Math.min(100,m.s+10)+'% '+m.l+'%)';
+    g2.fillRect(0,0,W,H);
+    g2.globalCompositeOperation='source-over';
+  }
+  // 壓暗才看得清羅盤的字；貓正在叫的時候壓少一點，畫面會跟著亮起來
+  g2.fillStyle = liveCloud ? 'rgba(4,6,10,0.44)' : 'rgba(4,6,10,0.60)';
+  g2.fillRect(0,0,W,H);
+  g2.restore();
+}
+
+function render(){
+  const W=cv.width, H=cv.height, now=performance.now();
+  if(!baseCv) buildBase();
+  g2.clearRect(0,0,W,H);
+  if(vidReady && vid.videoWidth){ drawCam(); }
+  else { g2.fillStyle='#04060a'; g2.fillRect(0,0,W,H); }
+  g2.drawImage(baseCv,0,0);
+  g2.globalCompositeOperation='lighter';
+  const all = liveCloud ? clouds.concat([liveCloud]) : clouds;
+  for(let ci=0; ci<all.length; ci++){
+    const c=all[ci];
+    const ageRank = c.live ? 1 : (ci+1)/Math.max(1,clouds.length);
+    const fade = c.live ? 1 : clamp(0.22+0.78*ageRank, 0.18, 1);
+    // 底霧
+    const R=c.spread*2.9;
+    const tight=c.ev&&c.ev.readable?clamp(c.ev.conf,0,1):0.1;
+    g2.globalAlpha=(0.26+0.24*tight)*fade;
+    g2.drawImage(c.sprite, c.x-R, c.y-R*0.92, R*2, R*1.84);
+    // 粒子
+    const t=now/1000;
+    for(let i=0;i<c.ps.length;i++){
+      const p=c.ps[i];
+      const ang=p.a + t*p.sp*0.35;
+      const wob=1+0.22*Math.sin(t*1.6*p.sp+p.ph);
+      const tx=c.x+Math.cos(ang)*p.r*c.spread*wob;
+      const ty=c.y+Math.sin(ang)*p.r*c.spread*0.86*wob;
+      p.x+=(tx-p.x)*(c.live?0.22:0.07);
+      p.y+=(ty-p.y)*(c.live?0.22:0.07);
+      const s=p.sz*(c.live?2.9:(2.0+1.0*tight));
+      g2.globalAlpha=(c.live?0.52:(0.32+0.24*tight))*fade;
+      g2.drawImage(c.sprite, p.x-s, p.y-s, s*2, s*2);
+    }
+  }
+  g2.globalAlpha=1;
+  g2.globalCompositeOperation='source-over';
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+/* ============================================================
+   音訊引擎
+   ============================================================ */
+const WORKLET_SRC = `
+class Cap extends AudioWorkletProcessor{
+  constructor(){ super(); this.b=new Float32Array(1024); this.n=0; }
+  process(inp){
+    const ch=inp[0]&&inp[0][0];
+    if(ch){ for(let i=0;i<ch.length;i++){ this.b[this.n++]=ch[i];
+      if(this.n===1024){ this.port.postMessage(this.b.slice(0)); this.n=0; } } }
+    return true;
+  }
+}
+registerProcessor('cap',Cap);`;
+
+let actx=null, mstream=null, wnode=null, msrc=null, running=false;
+let SR=48000, ring=null, ringLen=0, written=0;
+let smState='idle', evStart=0, loudCount=0, quietSince=-1;
+
+// 欄位可能被清空或填進離譜的值，一律夾回合理範圍並寫回畫面，不讓它靜靜變成 0
+function numOpt(id, def, lo, hi){
+  const el=$(id); const v=parseFloat(el.value);
+  let out = (!isFinite(v)) ? def : Math.min(hi, Math.max(lo, v));
+  if(String(out)!==String(el.value)) el.value=out;
+  return out;
+}
+function opts(){
+  let fmin=numOpt('pFmin',150,20,4000), fmax=numOpt('pFmax',2500,60,12000);
+  if(fmax<=fmin+20){ fmax=fmin+20; $('pFmax').value=fmax; }
+  return { fmin, fmax, clarity:numOpt('pClar',0.45,0.05,0.99) };
+}
+function segOpts(){
+  let minL=numOpt('pMin',120,20,20000), maxL=numOpt('pMax',4000,100,60000);
+  if(maxL<=minL){ maxL=minL+100; $('pMax').value=maxL; }
+  return { minMs:minL, maxMs:maxL, hangMs:numOpt('pHang',300,30,5000) };
+}
+function thrDb(){ return numOpt('thr',-45,-70,-15); }
+function ringInit(sr){ ringLen=Math.ceil(sr*30); ring=new Float32Array(ringLen); written=0; }
+function ringPush(c){ for(let i=0;i<c.length;i++) ring[(written+i)%ringLen]=c[i]; written+=c.length; }
+function ringSlice(from,to){
+  from=Math.max(from, written-ringLen); to=Math.min(to,written);
+  const out=new Float32Array(Math.max(0,to-from));
+  for(let i=0;i<out.length;i++) out[i]=ring[((from+i)%ringLen+ringLen)%ringLen];
+  return out;
+}
+function setState(txt,cls){ const e=$('state'); e.textContent=txt; e.className='state'+(cls?' '+cls:''); }
+
+async function startMic(){
+  try{
+    mstream=await navigator.mediaDevices.getUserMedia({ audio:{
+      echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:1 } });
+  }catch(err){
+    const embedded = window.self !== window.top;
+    const pol = !!(document.featurePolicy && !document.featurePolicy.allowsFeature('microphone'));
+    if(embedded || pol){
+      showWarn('這個頁面被嵌在別人的框架裡，框架沒有開放麥克風權限，所以收不到聲音。要即時收音請在自己的電腦用 localhost 開，或改用下面的「選檔案」分析錄好的音檔。');
+    }else{
+      showWarn('拿不到麥克風：'+err.name+'。如果是在 file:// 開啟這個檔案，瀏覽器不會給權限，要用 localhost 開。');
+    }
+    return;
+  }
+  // 檢查瀏覽器有沒有真的照我們要求關掉三個處理
+  const st=mstream.getAudioTracks()[0].getSettings();
+  const on=[];
+  if(st.echoCancellation) on.push('回音消除');
+  if(st.noiseSuppression) on.push('噪音抑制');
+  if(st.autoGainControl)  on.push('自動增益');
+  if(on.length) showWarn('瀏覽器沒有關掉：'+on.join('、')+'。量到的音量與頻譜會是處理過的數字，不是原始聲音。');
+  else hideWarn();
+
+  actx=new (window.AudioContext||window.webkitAudioContext)();
+  SR=actx.sampleRate; ringInit(SR);
+  const blob=new Blob([WORKLET_SRC],{type:'application/javascript'});
+  await actx.audioWorklet.addModule(URL.createObjectURL(blob));
+  msrc=actx.createMediaStreamSource(mstream);
+  wnode=new AudioWorkletNode(actx,'cap');
+  wnode.port.onmessage=e=>onChunk(e.data);
+  msrc.connect(wnode);           // 刻意不接 destination，避免回授嘯叫
+  running=true; smState='idle'; loudCount=0; quietSince=-1;
+  $('btnMic').disabled=true; $('btnStop').disabled=false;
+  setState('監聽中','on'); $('hint').textContent='對著麥克風，或等貓開口';
+}
+function stopMic(){
+  running=false;
+  if(wnode){ wnode.port.onmessage=null; wnode.disconnect(); wnode=null; }
+  if(msrc){ msrc.disconnect(); msrc=null; }
+  if(mstream){ mstream.getTracks().forEach(t=>t.stop()); mstream=null; }
+  if(actx){ actx.close(); actx=null; }
+  $('btnMic').disabled=false; $('btnStop').disabled=true;
+  setState('待機'); liveCloud=null; liveLevel=0;
+  $('lvlfill').style.width='0%'; $('dbTxt').textContent='—— dBFS';
+}
+
+function onChunk(chunk){
+  ringPush(chunk);
+  const r=rmsOf(chunk), db=dbfs(r), thr=thrDb();
+  liveLevel=clamp((db+70)/70,0,1);
+  $('lvlfill').style.width=(liveLevel*100).toFixed(0)+'%';
+  $('dbTxt').textContent=db.toFixed(1)+' dBFS';
+
+  const endAbs=written, startAbs=written-chunk.length;
+  const o=opts();
+
+  if(smState==='idle'){
+    if(db>thr){
+      loudCount++;
+      if(loudCount>=2){
+        smState='active';
+        evStart=Math.max(0, startAbs-Math.floor(SR*0.2)-chunk.length);
+        quietSince=-1; liveF0s=[];
+        const c=moodHSL(0,0.2);
+        liveCloud=makeCloud(toPx(0,0).x, toPx(0,0).y, c, 40, true);
+        setState('收音中','rec');
+      }
+    } else loudCount=0;
+  } else {
+    if(db>thr) quietSince=-1; else if(quietSince<0) quietSince=startAbs;
+    // 即時音高：直接對這一塊做一次自相關
+    const dec=Math.max(1,Math.round(SR/24000));
+    const pr=detectF0(decimate(chunk,dec), SR/dec, o.fmin, o.fmax);
+    if(pr.clarity>=o.clarity && pr.f0>0){ liveF0=pr.f0; liveF0s.push(pr.f0); }
+    updateLive();
+    const so=segOpts();
+    const hang=Math.floor(SR*so.hangMs/1000);
+    const maxL=Math.floor(SR*so.maxMs/1000);
+    if((quietSince>=0 && endAbs-quietSince>=hang) || (endAbs-evStart>maxL)){
+      const evEnd=(quietSince>=0?quietSince:endAbs)+Math.floor(SR*0.1);
+      smState='idle'; loudCount=0;
+      const minL=Math.floor(SR*segOpts().minMs/1000);
+      const slice=ringSlice(evStart,evEnd);
+      if(slice.length >= minL+Math.floor(SR*0.3)) commitEvent(slice, SR, '麥克風');
+      else { setState('監聽中','on'); liveCloud=null; }
+    }
+  }
+}
+function updateLive(){
+  if(!liveCloud) return;
+  const n=liveF0s.length;
+  let d=0, cf=0.15, st=0;
+  if(n>=4){
+    const k=Math.max(1,Math.floor(n/3));
+    const lo=Math.min.apply(null,liveF0s);
+    const head=avg(liveF0s.slice(0,k).map(f=>12*Math.log2(f/lo)));
+    const tail=avg(liveF0s.slice(n-k).map(f=>12*Math.log2(f/lo)));
+    d=tail-head;
+    cf=clamp(Math.abs(d)/4,0,1)*0.6+0.2;
+  }
+  liveDelta=d; liveConf=cf;
+  const ref=refHz();
+  if(liveF0>0) st=12*Math.log2(liveF0/ref.hz);
+  const p=toPx(d, st);
+  liveCloud.x += (p.x-liveCloud.x)*0.18;
+  liveCloud.y += (p.y-liveCloud.y)*0.18;
+  liveCloud.spread = 34 + liveLevel*240;     // 音量直接吹大粒子群
+  const col=moodHSL(d,cf);                    // 心情配色：暖是上升，冷是下降
+  liveCloud.color=col; liveCloud.sprite=glowSprite(col);
+}
+
+/* ---------- 離線掃描：拖進來的音檔 ---------- */
+function scanOffline(samples, sr, source){
+  const o=opts(), thr=thrDb(), so=segOpts();
+  const CH=1024, hang=Math.floor(sr*so.hangMs/1000);
+  const maxL=Math.floor(sr*so.maxMs/1000), minL=Math.floor(sr*so.minMs/1000);
+  let st='idle', s0=0, lc=0, qs=-1, found=0;
+  for(let off=0; off+CH<=samples.length; off+=CH){
+    const db=dbfs(rmsOf(samples,off,off+CH));
+    const endAbs=off+CH;
+    if(st==='idle'){
+      if(db>thr){ lc++; if(lc>=2){ st='active'; s0=Math.max(0,off-Math.floor(sr*0.2)-CH); qs=-1; } }
+      else lc=0;
+    } else {
+      if(db>thr) qs=-1; else if(qs<0) qs=off;
+      if((qs>=0 && endAbs-qs>=hang) || (endAbs-s0>maxL)){
+        const e1=Math.min(samples.length,(qs>=0?qs:endAbs)+Math.floor(sr*0.1));
+        st='idle'; lc=0;
+        if(e1-s0>=minL+Math.floor(sr*0.3)){ commitEvent(samples.slice(s0,e1), sr, source); found++; }
+      }
+    }
+  }
+  if(st==='active'){
+    const e1=samples.length;
+    if(e1-s0>=minL) { commitEvent(samples.slice(s0,e1), sr, source); found++; }
+  }
+  return found;
+}
+const MAXSEC=120;          // 超過兩分鐘只看前兩分鐘，避免整頁卡住
+const MAXBYTES=80*1024*1024;
+async function decodeAndScan(file){
+  hideWarn();
+  const bad = m => { showWarn(m); staleReadout(esc(file.name)); return 0; };
+  if(file.size===0) return bad('「'+file.name+'」是空檔案，裡面沒有聲音。');
+  if(file.size>MAXBYTES) return bad('「'+file.name+'」超過 80 MB，太大了。先剪成一小段再丟進來。');
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  try{
+    const ab=await file.arrayBuffer();
+    let buf;
+    try{ buf=await ac.decodeAudioData(ab); }
+    catch(e){ return bad('「'+file.name+'」不是這個瀏覽器讀得懂的音檔。試試 .wav、.mp3 或 .m4a。'); }
+    if(!buf || !buf.length) return bad('「'+file.name+'」解得出來但長度是零。');
+    let ch=buf.getChannelData(0);
+    let cut=false;
+    if(buf.duration>MAXSEC){ ch=ch.slice(0, Math.floor(buf.sampleRate*MAXSEC)); cut=true; }
+    const n=scanOffline(ch, buf.sampleRate, file.name);
+    hideWarn();
+    $('hint').textContent = n
+      ? ('從 '+file.name+' 找到 '+n+' 聲'+(cut?'（只看了前 '+MAXSEC+' 秒）':''))
+      : ('在 '+file.name+' 裡找不到超過門檻的聲音，把門檻調低一點再試');
+    if(!n) setVerdictPlain('這個檔案裡沒有任何一段超過音量門檻，所以<b>沒有東西可以判讀</b>。把門檻往左調低再試一次，或換一個貓叫比較清楚的檔案。');
+    return n;
+  }catch(err){
+    return bad('讀不了 '+file.name+'：'+(err && err.message ? err.message : '未知錯誤'));
+  }finally{ ac.close(); }
+}
+function setVerdictPlain(html){ $('verdict').innerHTML=html; }
+// 讀檔失敗時清掉右邊的數字，否則使用者會把上一聲的結果當成這個檔案的結果
+function staleReadout(name){
+  $('readout').innerHTML='';
+  const sc=$('spark'); sc.getContext('2d').clearRect(0,0,sc.width,sc.height);
+  $('sparkEmpty').textContent='沒有讀到這個檔案'; $('sparkEmpty').style.display='flex';
+  setVerdictPlain('<b>'+name+' 沒有讀進來</b>，所以這裡<b>沒有結果可以顯示</b>。上面紅色那行寫了原因。');
+}
+
+/* ---------- 合成示範音：一打開就看得到效果，而且標明不是真的貓叫 ---------- */
+function synthCall(kind){
+  const sr=44100, dur = kind==='noise' ? 1.2 : 0.62;
+  const n=Math.floor(sr*dur), x=new Float32Array(n);
+  if(kind==='noise'){
+    for(let i=0;i<n;i++) x[i]=(Math.random()*2-1)*0.25*Math.sin(Math.PI*i/n);
+    return {x, sr, name:'合成示範：環境雜訊'};
+  }
+  const [fa,fb] = kind==='rise' ? [520,1020] : [1000,540];
+  let ph=0;
+  for(let i=0;i<n;i++){
+    const u=i/n, f=fa+(fb-fa)*u;
+    ph+=2*Math.PI*f/sr;
+    const env=Math.sin(Math.PI*u);
+    x[i]=0.4*env*(Math.sin(ph)+0.3*Math.sin(2*ph)+0.12*Math.sin(3*ph));
+  }
+  return {x, sr, name: kind==='rise' ? '合成示範：上揚' : '合成示範：下滑'};
+}
+function runSynth(kind){
+  const d=synthCall(kind);
+  const n=scanOffline(d.x, d.sr, d.name);
+  $('hint').textContent = n ? (d.name+'：找到 '+n+' 聲') : (d.name+'：判不出來');
+  if(!n) setVerdictPlain('這段<b>合成的環境雜訊</b>裡沒有聲帶振動，抽不出音高，所以這台機器<b>不給任何走向判定</b>。這是刻意的：判不出來就要說判不出來。');
+  return n;
+}
+
+/* ============================================================
+   事件 -> 資料 -> 畫面
+   ============================================================ */
+let events=[];
+function refHz(){
+  const own=events.filter(e=>e.readable && !e.synthetic).map(e=>e.f0mean);
+  if(own.length>=5) return { hz:median(own), kind:'own', n:own.length };
+  return { hz:LIT.adult.f0mean, kind:'lit', n:own.length };
+}
+function commitEvent(slice, sr, source){
+  const o=opts();
+  const r=analyze(slice, sr, o);
+  if(!r){ setState(running?'監聽中':'待機', running?'on':''); return; }
+  const ev=Object.assign({
+    id:'e'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
+    at:new Date().toISOString(), source, ctx:'', state:'', note:'',
+    synthetic: /^合成示範/.test(source||'')
+  }, r);
+  ev.samples=slice; ev.sampleRate=sr;
+  events.push(ev);
+  if(events.length>400) events.shift();
+
+  // 粒子從即時群落定位到羅盤上
+  const ref=refHz();
+  const stRel = ev.readable ? 12*Math.log2(ev.f0mean/ref.hz) : 0;
+  const pos=toPx(ev.readable?ev.delta:0, stRel);
+  const col=moodHSL(ev.readable?ev.delta:0, ev.readable?ev.conf:0.1);
+  const spread = ev.readable ? lerp(170,46,clamp(ev.conf,0,1)) : 190;
+  if(liveCloud){
+    liveCloud.live=false; liveCloud.ps=liveCloud.ps.slice(0,64);
+    liveCloud.x=pos.x; liveCloud.y=pos.y; liveCloud.spread=spread;
+    liveCloud.color=col; liveCloud.sprite=glowSprite(col); liveCloud.ev=ev;
+    clouds.push(liveCloud); liveCloud=null;
+  } else {
+    const c=makeCloud(pos.x,pos.y,col,spread,false); c.ev=ev; clouds.push(c);
+  }
+  while(clouds.length>MAXCLOUDS) clouds.shift();
+
+  renderLatest(ev); renderTable(); save();
+  setState(running?'監聽中':'待機', running?'on':'');
+  $('hint').textContent='已收 '+events.length+' 聲';
+}
+
+function renderLatest(ev){
+  $('sparkEmpty').style.display = ev.readable? 'none':'flex';
+  if(ev.readable){
+    $('sparkEmpty').style.display='none';
+    const sc=$('spark'), g=sc.getContext('2d');
+    const W=sc.width, H=sc.height, pad=14;
+    g.clearRect(0,0,W,H);
+    const ys=ev.contour, lo=Math.min.apply(null,ys), hi=Math.max.apply(null,ys);
+    const rng=Math.max(1.2,hi-lo);
+    const col=moodHSL(ev.delta,ev.conf);
+    const stroke='hsl('+col.h+' '+Math.max(40,col.s)+'% '+Math.min(72,col.l+12)+'%)';
+    g.strokeStyle='#1a222e'; g.lineWidth=1;
+    g.beginPath(); g.moveTo(pad,H/2); g.lineTo(W-pad,H/2); g.stroke();
+    g.lineWidth=3; g.lineJoin='round'; g.strokeStyle=stroke;
+    g.shadowColor=stroke; g.shadowBlur=14;
+    g.beginPath();
+    for(let i=0;i<100;i++){
+      const x=pad+(W-2*pad)*i/99, y=H-pad-((ys[i]-lo)/rng)*(H-2*pad);
+      i?g.lineTo(x,y):g.moveTo(x,y);
+    }
+    g.stroke(); g.shadowBlur=0;
+    g.fillStyle='#5d6b80'; g.font='500 15px '+MONO;
+    g.fillText(ev.f0min.toFixed(0)+' 到 '+ev.f0max.toFixed(0)+' Hz', pad, 20);
+  } else {
+    const sc=$('spark'); sc.getContext('2d').clearRect(0,0,sc.width,sc.height);
+    $('sparkEmpty').textContent='這一聲抽不出音高';
+    $('sparkEmpty').style.display='flex';
+  }
+  const ref=refHz();
+  const row=(k,v,cls)=>'<div class="row"><span class="k">'+k+'</span><span class="v'+(cls?' '+cls:'')+'">'+v+'</span></div>';
+  let h='';
+  h+=row('時長', ev.duration.toFixed(3)+' s');
+  if(ev.readable){
+    const dn = ev.dir==='rise'?'上升':ev.dir==='fall'?'下降':'走向不明';
+    h+=row('f0 平均', ev.f0mean.toFixed(0)+' Hz');
+    h+=row('f0 最小 / 最大', ev.f0min.toFixed(0)+' / '+ev.f0max.toFixed(0)+' Hz');
+    h+=row('f0 標準差', ev.f0sd.toFixed(0)+' Hz');
+    h+=row('走向 Δ', (ev.delta>=0?'+':'')+ev.delta.toFixed(2)+' 半音', ev.dir);
+    h+=row('走向判定', dn, ev.dir);
+    h+=row('走向明確度', (ev.conf*100).toFixed(0)+'%');
+  }
+  h+=row('有聲比例', (ev.voicedRatio*100).toFixed(0)+'%');
+  h+=row('頻譜重心', ev.centroid.toFixed(0)+' Hz');
+  h+=row('峰值', ev.peakDb.toFixed(1)+' dBFS');
+  h+='<div class="row"><span class="k">對照基準</span><span class="v">'+
+     (ref.kind==='own' ? '你家貓 '+ref.hz.toFixed(0)+' Hz（n='+ref.n+' 聲真實錄音）'
+                       : '文獻成貓 593 Hz（你的真實錄音還只有 '+ref.n+' 聲，合成示範不算）')+'</span></div>';
+  $('readout').innerHTML=h;
+  $('verdict').innerHTML=verdictText(ev);
+}
+function verdictText(ev){
+  if(!ev.readable)
+    return '這一聲<b>抽不出可靠的音高</b>（'+ev.reason+'）。嘶叫、噴氣與牙齒打顫沒有聲帶振動，原始研究也把這類直接排除不分析（p. 57），所以這台機器對它<b>沒有任何判讀</b>。';
+  const side = ev.dir==='rise'?'上升':ev.dir==='fall'?'下降':'走向不明';
+  const CITE='（Schötz, van de Weijer &amp; Eklund 2019, <i>FONETIK 2019</i>, p. 59）';
+  const lean = ev.dir==='rise' ? '文獻上較常見於<b>討注意</b>與<b>滿足</b>的情境'+CITE
+             : ev.dir==='fall' ? '文獻上較常見於<b>不滿</b>與<b>緊張</b>的情境'+CITE
+             : '而文獻只區分上升與下降，<b>沒有對應這種情況的說法</b>'+CITE;
+  const cf = ev.conf>=0.66?'較明確':ev.conf>=0.38?'普通':'很低';
+  const dur = ev.duration>LIT.adult.dur*1.3 ? '比文獻成貓平均（0.689 s）長'
+            : ev.duration<LIT.adult.dur*0.7 ? '比文獻成貓平均（0.689 s）短' : '接近文獻成貓平均';
+  return '音高走向<b>'+side+'</b>（'+(ev.delta>=0?'+':'')+ev.delta.toFixed(1)+
+    ' 半音），'+lean+'。時長 '+dur+'。<br>走向明確度<b>'+cf+'</b>（'+(ev.conf*100).toFixed(0)+
+    '%），霧越散就是越不明確。<b>這個百分比只量音高滑得多大、有聲比例多高、軌跡多接近直線，它不判斷聲音來源是不是貓，也不判斷錄音乾不乾淨。</b>一段純正弦掃頻一樣會拿到九成以上。<br><b>這不是翻譯</b>：原始研究對走向與心理狀態的關聯只說一般傾向，沒有做顯著檢定（p. 59），標註者之間的一致性平均也只有 kappa 0.70（p. 57）。';
+}
+
+/* ---------- 資料表 ---------- */
+const COLS=['#','時間','來源','時長 s','f0平均','f0最小','f0最大','f0SD','Δ半音','走向','信心','有聲%','重心Hz','峰值dB','情境','心理狀態','備註',''];
+function renderTable(){
+  const th=$('tbl').querySelector('thead'), tb=$('tbl').querySelector('tbody');
+  th.innerHTML='<tr>'+COLS.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+  const rows=events.slice().reverse().map((ev,i)=>{
+    const n=events.length-i;
+    const dn = !ev.readable?'—':ev.dir==='rise'?'上升':ev.dir==='fall'?'下降':'走向不明';
+    const sel=(o,val,k)=>'<select data-id="'+ev.id+'" data-k="'+k+'">'+
+      o.map(x=>'<option value="'+x[0]+'"'+(x[0]===val?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>';
+    const num=v=>'<td class="num">'+v+'</td>';
+    return '<tr>'+
+      '<td>'+n+'</td>'+
+      '<td>'+ev.at.slice(11,19)+'</td>'+
+      '<td>'+esc(ev.source)+'</td>'+
+      num(ev.duration.toFixed(3))+
+      num(ev.readable?ev.f0mean.toFixed(0):'—')+
+      num(ev.readable?ev.f0min.toFixed(0):'—')+
+      num(ev.readable?ev.f0max.toFixed(0):'—')+
+      num(ev.readable?ev.f0sd.toFixed(0):'—')+
+      num(ev.readable?((ev.delta>=0?'+':'')+ev.delta.toFixed(2)):'—')+
+      '<td>'+dn+'</td>'+
+      num(ev.readable?(ev.conf*100).toFixed(0):'—')+
+      num((ev.voicedRatio*100).toFixed(0))+
+      num(ev.centroid.toFixed(0))+
+      num(ev.peakDb.toFixed(1))+
+      '<td>'+sel(CTX_OPTS,ev.ctx,'ctx')+'</td>'+
+      '<td>'+sel(ST_OPTS,ev.state,'state')+'</td>'+
+      '<td><input type="text" data-id="'+ev.id+'" data-k="note" value="'+esc(ev.note||'')+'"></td>'+
+      '<td>'+(ev.samples?'<button data-play="'+ev.id+'">播</button> <button data-dl="'+ev.id+'">載</button>':'<span style="color:#3a4556">音檔已失</span>')+'</td>'+
+    '</tr>';
+  });
+  tb.innerHTML=rows.join('');
+  const ref=refHz();
+  $('baseInfo').textContent = ref.kind==='own'
+    ? '縱軸基準：你家貓自己的 f0 中位數 '+ref.hz.toFixed(0)+' Hz（'+ref.n+' 聲）'
+    : '縱軸基準：文獻成貓 593 Hz。累積到 5 聲可判讀的叫聲後會自動換成你家貓自己的中位數（目前 '+ref.n+' 聲）';
+}
+$('tbl').addEventListener('change', e=>{
+  const t=e.target, id=t.dataset.id, k=t.dataset.k;
+  if(!id||!k) return;
+  const ev=events.find(x=>x.id===id); if(!ev) return;
+  ev[k]=t.value; save();
+});
+$('tbl').addEventListener('click', e=>{
+  const pid=e.target.dataset.play, did=e.target.dataset.dl;
+  const ev=events.find(x=>x.id===(pid||did)); if(!ev||!ev.samples) return;
+  const blob=toWav(ev.samples, ev.sampleRate);
+  const url=URL.createObjectURL(blob);
+  if(pid){ const a=new Audio(url); a.play(); a.onended=()=>URL.revokeObjectURL(url); }
+  else { const a=document.createElement('a'); a.href=url;
+         a.download='meow_'+ev.at.replace(/[:.]/g,'-')+'.wav'; a.click();
+         setTimeout(()=>URL.revokeObjectURL(url),2000); }
+});
+
+/* ---------- 匯出與保存 ---------- */
+function csvCell(x){
+  const t=String(x==null?'':x);
+  return /[",\n\r]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t;
+}
+function exportCsv(){
+  const head=['at','source','duration_s','f0_mean_hz','f0_min_hz','f0_max_hz','f0_sd_hz',
+    'delta_st','slope_st','jitter_st','direction','confidence','voiced_ratio',
+    'centroid_hz','peak_dbfs','n_frames','readable','context','mental_state','note'];
+  const lines=[head.join(',')];
+  for(const e of events){
+    const v=[e.at,e.source,e.duration.toFixed(4),
+      e.readable?e.f0mean.toFixed(1):'', e.readable?e.f0min.toFixed(1):'',
+      e.readable?e.f0max.toFixed(1):'', e.readable?e.f0sd.toFixed(1):'',
+      e.readable?e.delta.toFixed(3):'', e.readable?e.slope.toFixed(3):'',
+      e.readable?e.jitter.toFixed(3):'', e.readable?e.dir:'',
+      e.readable?e.conf.toFixed(3):'', e.voicedRatio.toFixed(3),
+      e.centroid.toFixed(1), e.peakDb.toFixed(2), e.nFrames, e.readable?1:0,
+      e.ctx, e.state, e.note||''];
+    lines.push(v.map(csvCell).join(','));
+  }
+  const blob=new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='meow_data_'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+}
+const LSKEY='meow_compass_v1';
+function save(){
+  try{
+    const slim=events.filter(e=>!e.synthetic).map(e=>{
+      const o={}; for(const k in e) if(k!=='samples') o[k]=e[k];
+      if(o.contour) o.contour=o.contour.map(v=>+v.toFixed(2));
+      return o;
+    });
+    localStorage.setItem(LSKEY, JSON.stringify(slim.slice(-400)));
+  }catch(err){}
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(LSKEY); if(!raw) return;
+    const arr=JSON.parse(raw); if(!Array.isArray(arr)) return;
+    events=arr;
+    // 重建羅盤上的霧
+    const ref=refHz();
+    for(const ev of events.slice(-MAXCLOUDS)){
+      const st=ev.readable?12*Math.log2(ev.f0mean/ref.hz):0;
+      const pos=toPx(ev.readable?ev.delta:0, st);
+      const col=moodHSL(ev.readable?ev.delta:0, ev.readable?ev.conf:0.1);
+      const sp=ev.readable?lerp(170,46,clamp(ev.conf,0,1)):190;
+      const c=makeCloud(pos.x,pos.y,col,sp,false); c.ev=ev; clouds.push(c);
+    }
+    if(events.length){ renderLatest(events[events.length-1]); }
+    renderTable();
+    $('hint').textContent='讀回 '+events.length+' 聲（音檔沒有保存，只有數值）';
+  }catch(err){}
+}
+
+/* ---------- 示範素材 ---------- */
+async function loadDemos(){
+  const box=$('demoChips');
+  try{
+    const r=await fetch('demo/manifest.json',{cache:'no-store'});
+    const m=await r.json();
+    if(!m.clips || !m.clips.length){ box.innerHTML=''; return; }
+    box.innerHTML='';
+    m.clips.forEach(c=>{
+      const b=document.createElement('span');
+      b.className='chip'; b.textContent=c.label||c.file;
+      b.onclick=async()=>{
+        b.textContent='分析中';
+        try{
+          const res=await fetch('demo/'+c.file); const blob=await res.blob();
+          await decodeAndScan(new File([blob], c.file));
+        }catch(err){ showWarn('讀不到 demo/'+c.file); }
+        b.textContent=c.label||c.file;
+      };
+      box.appendChild(b);
+    });
+  }catch(err){
+    box.innerHTML='';   // 直接用 file:// 開檔時讀不到這個資料夾，不是錯誤
+  }
+}
+
+/* ---------- 警示列 ---------- */
+function showWarn(t){ const w=$('warn'); w.textContent=t; w.classList.add('show'); }
+function hideWarn(){ $('warn').classList.remove('show'); }
+
+/* ---------- 綁定 ---------- */
+$('btnMic').onclick=startMic;
+$('btnCam').onclick=toggleCam;
+$('btnStop').onclick=stopMic;
+$('btnCsv').onclick=exportCsv;
+$('btnClear').onclick=()=>{
+  if(!confirm('清空全部 '+events.length+' 聲的資料與標註？這個動作無法復原。')) return;
+  events=[]; clouds=[]; liveCloud=null;
+  localStorage.removeItem(LSKEY);
+  renderTable(); $('readout').innerHTML=''; $('verdict').textContent='已清空。';
+  $('sparkEmpty').textContent='尚無資料'; $('sparkEmpty').style.display='flex';
+  const sc=$('spark'); sc.getContext('2d').clearRect(0,0,sc.width,sc.height);
+  $('hint').textContent='已清空';
+};
+function syncThr(){
+  const v=thrDb();
+  $('thrTxt').textContent=v+' dB';
+  $('lvlthr').style.left=(clamp((v+70)/70,0,1)*100).toFixed(1)+'%';
+}
+$('thr').oninput=syncThr; syncThr();
+
+['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{
+  e.preventDefault(); $('drop').classList.add('hot'); }));
+['dragleave','drop'].forEach(k=>document.addEventListener(k,e=>{
+  e.preventDefault(); $('drop').classList.remove('hot'); }));
+document.addEventListener('drop', async e=>{
+  const fs=Array.from(e.dataTransfer.files||[]).filter(f=>/audio|\.wav$|\.mp3$|\.m4a$|\.ogg$|\.flac$/i.test(f.type+f.name));
+  for(const f of fs) await decodeAndScan(f);
+});
+// 手機沒有拖放，用檔案選擇器走同一條路
+$('pick').onchange=async e=>{
+  const fs=Array.from(e.target.files||[]);
+  for(const f of fs) await decodeAndScan(f);
+  e.target.value='';
+};
+
+// 合成示範按鈕
+document.querySelectorAll('#synthChips .chip').forEach(c=>{
+  c.onclick=()=>runSynth(c.dataset.synth);
+});
+
+layout();
+window.addEventListener('resize', ()=>{ const n=NARROW; layout(); if(n!==NARROW) buildBase(); });
+
+load(); loadDemos(); renderTable();
+
+// 一打開就先跑一段合成示範，讓人立刻看得到效果；已經有自己的紀錄就不插隊
+if(!events.length) runSynth('rise');
+
+/* 測試掛勾：供自動驗證用，不影響使用 */
+window.__meow = { analyze, detectF0, scanOffline, opts, events:()=>events, moodHSL, toPx };
+
+</script>
+</body>
+</html>
